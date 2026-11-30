@@ -1,4 +1,4 @@
-## Unreleased
+## v0.5.0 (Released 2026-11-30)
 
 IMPROVEMENTS
 
