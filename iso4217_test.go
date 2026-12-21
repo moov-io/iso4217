@@ -18,11 +18,14 @@
 package iso4217_test
 
 import (
+	"fmt"
+	"regexp"
 	"testing"
 
 	"github.com/moov-io/iso4217"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 // Currencies added to the official ISO 4217 List One (active) after the table was
@@ -103,4 +106,49 @@ func TestCurrencyCodeValid(t *testing.T) {
 	// Zero-value and unknown codes are invalid.
 	assert.False(t, iso4217.CurrencyCode{}.Valid())
 	assert.False(t, iso4217.CurrencyCode{Code: "QZA"}.Valid())
+}
+
+func TestTableEntriesAreWellFormed(t *testing.T) {
+	alpha := regexp.MustCompile(`^[A-Z]{3}$`)
+	numeric := regexp.MustCompile(`^[0-9]{3}$`)
+	for _, cc := range iso4217.All() {
+		assert.Regexpf(t, alpha, cc.Code, "Code of %s", cc.Code)
+		assert.Regexpf(t, numeric, cc.NumericCode, "NumericCode of %s", cc.Code)
+		assert.NotEmptyf(t, cc.Name, "Name of %s", cc.Code)
+		assert.LessOrEqualf(t, cc.DecimalPlaces, uint8(4), "DecimalPlaces of %s", cc.Code)
+	}
+}
+
+func TestNumericLookupMatchesTable(t *testing.T) {
+	codesByNumeric := make(map[string][]string)
+	for _, cc := range iso4217.All() {
+		codesByNumeric[cc.NumericCode] = append(codesByNumeric[cc.NumericCode], cc.Code)
+
+		found, exists := iso4217.Lookup(cc.NumericCode)
+		require.Truef(t, exists, "Lookup(%q) for %s", cc.NumericCode, cc.Code)
+		assert.Equalf(t, cc.NumericCode, found.NumericCode, "Lookup(%q) for %s", cc.NumericCode, cc.Code)
+		if cc.Code != "ANG" {
+			assert.Equalf(t, cc, found, "Lookup(%q)", cc.NumericCode)
+		}
+	}
+
+	for numeric, codes := range codesByNumeric {
+		if numeric == "532" {
+			assert.ElementsMatch(t, []string{"ANG", "XCG"}, codes)
+			continue
+		}
+		assert.Lenf(t, codes, 1, "numeric code %s is shared by %v", numeric, codes)
+	}
+
+	resolved := 0
+	for i := 0; i < 1000; i++ {
+		numeric := fmt.Sprintf("%03d", i)
+		found, exists := iso4217.Lookup(numeric)
+		if !exists {
+			continue
+		}
+		resolved++
+		assert.Equalf(t, numeric, found.NumericCode, "Lookup(%q) returned %s", numeric, found.Code)
+	}
+	assert.Equal(t, len(codesByNumeric), resolved)
 }
