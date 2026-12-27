@@ -80,7 +80,7 @@ The package also exports a `CurrencyCode` constant for each code in the table (f
 
 `All` returns every currency in the table, one entry per alphabetic code, sorted by code. `CurrencyCode.Current` is true for official ISO 4217 List One codes. `CurrencyCode.Withdrawn` is true for the historic List Three codes that the table retains (ANG, BGN, CUC, HRK, SLL and ZWL). CNH is neither current nor withdrawn.
 
-`DecimalPlaces` is the ISO 4217 minor unit. `FormatMinor` and `ParseMinor` convert between an integer amount in minor units and a decimal string that uses `DecimalPlaces` (123456 with USD is `"1234.56"`; with JPY, `"123456"`; with BHD, `"123.456"`).
+`DecimalPlaces` is the ISO 4217 minor unit. `FormatMinor` and `ParseMinor` convert between an integer amount in minor units and a decimal string. For a known `Code`, they use the `DecimalPlaces` value from the table. For an empty or unknown `Code`, they use the `DecimalPlaces` field of the value. For example, 123456 with USD is `"1234.56"`, with JPY it is `"123456"`, and with BHD it is `"123.456"`.
 
 Runnable examples are in [example_test.go](example_test.go).
 

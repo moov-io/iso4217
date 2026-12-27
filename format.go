@@ -23,20 +23,23 @@ import (
 	"strings"
 )
 
-// FormatMinor formats an integer amount in minor units as a decimal string
-// that uses cc.DecimalPlaces digits after the point. When DecimalPlaces is 0,
-// the function returns the amount as a whole number.
+// FormatMinor formats an integer amount in minor units as a decimal string.
+// The number of digits after the point is the number of decimal places of the
+// currency. When that number is 0, the function returns the amount as a whole
+// number.
 //
 //	FormatMinor(123456, USD) // "1234.56"
 //	FormatMinor(123456, JPY) // "123456"
 //	FormatMinor(123456, BHD) // "123.456"
 //	FormatMinor(-150, USD)   // "-1.50"
 //
-// FormatMinor uses the DecimalPlaces field of cc. It does not look up cc.Code.
-// Pass a result of Lookup or a package constant, for example USD or BHD. A value
-// that sets only Code, such as CurrencyCode{Code: "BHD"}, has DecimalPlaces 0.
+// When Lookup finds cc.Code, FormatMinor uses the DecimalPlaces value from the
+// table. Lookup accepts alphabetic and numeric codes, ignores case, trims
+// surrounding whitespace and pads short numeric codes with leading zeros.
+// When cc.Code is empty or unknown, FormatMinor uses the DecimalPlaces field
+// of cc. FormatMinor does not read cc.NumericCode.
 func FormatMinor(minor int64, cc CurrencyCode) string {
-	places := int(cc.DecimalPlaces)
+	places := decimalPlaces(cc)
 	if places == 0 {
 		return strconv.FormatInt(minor, 10)
 	}
@@ -57,15 +60,18 @@ func FormatMinor(minor int64, cc CurrencyCode) string {
 	return s
 }
 
-// ParseMinor parses a decimal amount into an integer number of minor units
-// that uses cc.DecimalPlaces. The amount may include a leading plus or minus
-// sign and surrounding whitespace. The number of fraction digits must not
-// exceed DecimalPlaces. A currency with DecimalPlaces 0 does not accept a
+// ParseMinor parses a decimal amount into an integer number of minor units.
+// The number of fraction digits comes from the decimal places of the currency.
+// The amount may include a leading plus or minus sign and surrounding
+// whitespace. The number of fraction digits must not be more than the decimal
+// places of the currency. A currency with 0 decimal places does not accept a
 // decimal point.
 //
-// ParseMinor uses the DecimalPlaces field of cc. It does not look up cc.Code.
-// Pass a result of Lookup or a package constant, for example USD or BHD. A value
-// that sets only Code, such as CurrencyCode{Code: "BHD"}, has DecimalPlaces 0.
+// When Lookup finds cc.Code, ParseMinor uses the DecimalPlaces value from the
+// table. Lookup accepts alphabetic and numeric codes, ignores case, trims
+// surrounding whitespace and pads short numeric codes with leading zeros.
+// When cc.Code is empty or unknown, ParseMinor uses the DecimalPlaces field
+// of cc. ParseMinor does not read cc.NumericCode.
 func ParseMinor(amount string, cc CurrencyCode) (int64, error) {
 	s := strings.TrimSpace(amount)
 	if s == "" {
@@ -84,7 +90,7 @@ func ParseMinor(amount string, cc CurrencyCode) (int64, error) {
 		return 0, fmt.Errorf("iso4217: invalid amount %q", amount)
 	}
 
-	places := int(cc.DecimalPlaces)
+	places := decimalPlaces(cc)
 	whole, frac, found := strings.Cut(s, ".")
 	if found && places == 0 {
 		return 0, fmt.Errorf("iso4217: %q has more than %d decimal places", amount, places)
@@ -123,4 +129,14 @@ func allDigits(s string) bool {
 		}
 	}
 	return true
+}
+
+// decimalPlaces returns the number of fraction digits that FormatMinor and
+// ParseMinor use for cc. A known cc.Code gives the DecimalPlaces value from
+// the table. An empty or unknown cc.Code gives the DecimalPlaces field of cc.
+func decimalPlaces(cc CurrencyCode) int {
+	if found, ok := Lookup(cc.Code); ok {
+		return int(found.DecimalPlaces)
+	}
+	return int(cc.DecimalPlaces)
 }

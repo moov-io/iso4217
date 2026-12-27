@@ -38,5 +38,6 @@
 // is true for the retained List Three codes. CNH is neither current nor withdrawn.
 //
 // FormatMinor and ParseMinor convert between integer minor units and a decimal
-// string that uses CurrencyCode.DecimalPlaces.
+// string. For a known Code, they use the DecimalPlaces value from the table.
+// For an empty or unknown Code, they use the DecimalPlaces field of the value.
 package iso4217

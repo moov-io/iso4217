@@ -1,8 +1,11 @@
 ## Unreleased
 
+BEHAVIOR CHANGES
+
+- `FormatMinor` and `ParseMinor` use the `DecimalPlaces` value from the table when `Lookup` finds the `Code` field. Before, both functions used the `DecimalPlaces` field of the value that the caller passed. For example, `FormatMinor(123456, CurrencyCode{Code: "BHD"})` now returns `"123.456"`. When the `Code` field is empty or unknown, both functions still use the `DecimalPlaces` field of the value. When the `Code` field is known, both functions ignore a different `DecimalPlaces` value from the caller. This is also true for codes with the minor unit "N.A.", for example XAU.
+
 DOCUMENTATION
 
-- Document that `FormatMinor` and `ParseMinor` use the `DecimalPlaces` field of the `CurrencyCode` value, so callers must pass a `Lookup` result or a package constant
 - Document that `DecimalPlaces` is also 0 for codes whose minor unit is "N.A."
 - Document that `XXX` and `XTS` are on List One, so `Current` returns true for them
 
