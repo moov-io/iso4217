@@ -65,6 +65,10 @@ func (cc CurrencyCode) Withdrawn() bool {
 // List One (current currencies and funds). It is false for withdrawn codes
 // and for the non-ISO market code CNH.
 //
+// XXX (no currency) and XTS (reserved for testing) are on List One, so
+// Current returns true for them. A true result does not show that the code
+// identifies a real currency.
+//
 // The method uses the same input rules as Lookup.
 func (cc CurrencyCode) Current() bool {
 	found, ok := Lookup(cc.Code)

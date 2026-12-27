@@ -31,6 +31,10 @@ import (
 //	FormatMinor(123456, JPY) // "123456"
 //	FormatMinor(123456, BHD) // "123.456"
 //	FormatMinor(-150, USD)   // "-1.50"
+//
+// FormatMinor uses the DecimalPlaces field of cc. It does not look up cc.Code.
+// Pass a result of Lookup or a package constant, for example USD or BHD. A value
+// that sets only Code, such as CurrencyCode{Code: "BHD"}, has DecimalPlaces 0.
 func FormatMinor(minor int64, cc CurrencyCode) string {
 	places := int(cc.DecimalPlaces)
 	if places == 0 {
@@ -58,6 +62,10 @@ func FormatMinor(minor int64, cc CurrencyCode) string {
 // sign and surrounding whitespace. The number of fraction digits must not
 // exceed DecimalPlaces. A currency with DecimalPlaces 0 does not accept a
 // decimal point.
+//
+// ParseMinor uses the DecimalPlaces field of cc. It does not look up cc.Code.
+// Pass a result of Lookup or a package constant, for example USD or BHD. A value
+// that sets only Code, such as CurrencyCode{Code: "BHD"}, has DecimalPlaces 0.
 func ParseMinor(amount string, cc CurrencyCode) (int64, error) {
 	s := strings.TrimSpace(amount)
 	if s == "" {

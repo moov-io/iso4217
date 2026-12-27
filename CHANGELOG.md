@@ -1,3 +1,17 @@
+## Unreleased
+
+DOCUMENTATION
+
+- Document that `FormatMinor` and `ParseMinor` use the `DecimalPlaces` field of the `CurrencyCode` value, so callers must pass a `Lookup` result or a package constant
+- Document that `DecimalPlaces` is also 0 for codes whose minor unit is "N.A."
+- Document that `XXX` and `XTS` are on List One, so `Current` returns true for them
+
+## v0.5.1 (Released 2026-12-10)
+
+UPDATES
+
+- Update the Go dependencies
+
 ## v0.5.0 (Released 2026-11-30)
 
 IMPROVEMENTS
