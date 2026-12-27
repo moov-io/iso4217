@@ -21,7 +21,11 @@ type CurrencyCode struct {
 	Code, NumericCode, Name string
 
 	// DecimalPlaces represents the unsigned integer value of a currency's minor unit.
-	// DecimalPlaces is 0 if the currency doesn't have a minor unit.
+	// DecimalPlaces is 0 if the currency does not have a minor unit.
+	//
+	// DecimalPlaces is also 0 for codes whose ISO 4217 minor unit is "N.A."
+	// (not applicable). These codes are XAU, XAG, XPD, XPT, XDR, XXX, XTS,
+	// XBA, XBB, XBC, XBD, XSU and XUA.
 	DecimalPlaces uint8
 }
 
