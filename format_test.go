@@ -112,3 +112,72 @@ func TestFormatParseMinorRoundTrip(t *testing.T) {
 		}
 	}
 }
+
+func TestMinorHelpersLookUpKnownCode(t *testing.T) {
+	// A value that sets only Code uses the DecimalPlaces value from the table.
+	assert.Equal(t, "123.456", iso4217.FormatMinor(123456, iso4217.CurrencyCode{Code: "BHD"}))
+	assert.Equal(t, "0.001", iso4217.FormatMinor(1, iso4217.CurrencyCode{Code: "BHD"}))
+	assert.Equal(t, "0.000", iso4217.FormatMinor(0, iso4217.CurrencyCode{Code: "BHD"}))
+	assert.Equal(t, "-0.001", iso4217.FormatMinor(-1, iso4217.CurrencyCode{Code: "BHD"}))
+	assert.Equal(t, "123456", iso4217.FormatMinor(123456, iso4217.CurrencyCode{Code: "JPY"}))
+	assert.Equal(t, "12.3456", iso4217.FormatMinor(123456, iso4217.CurrencyCode{Code: "CLF"}))
+
+	// Lookup accepts lowercase, surrounding whitespace and numeric codes.
+	for _, code := range []string{"bhd", " BHD ", "048", "48"} {
+		cc := iso4217.CurrencyCode{Code: code}
+		assert.Equalf(t, "123.456", iso4217.FormatMinor(123456, cc), "FormatMinor with Code %q", code)
+		n, err := iso4217.ParseMinor("123.456", cc)
+		require.NoErrorf(t, err, "ParseMinor with Code %q", code)
+		assert.Equalf(t, int64(123456), n, "ParseMinor with Code %q", code)
+	}
+
+	n, err := iso4217.ParseMinor("123.456", iso4217.CurrencyCode{Code: "BHD"})
+	require.NoError(t, err)
+	assert.Equal(t, int64(123456), n)
+
+	n, err = iso4217.ParseMinor("-0.001", iso4217.CurrencyCode{Code: "BHD"})
+	require.NoError(t, err)
+	assert.Equal(t, int64(-1), n)
+
+	// A bare USD value uses 2 decimal places, so 3 fraction digits are an error.
+	_, err = iso4217.ParseMinor("1.234", iso4217.CurrencyCode{Code: "USD"})
+	assert.ErrorContains(t, err, "more than 2 decimal places")
+
+	// A known code uses the table value, even when the caller sets a different value.
+	assert.Equal(t, "1234.56", iso4217.FormatMinor(123456, iso4217.CurrencyCode{Code: "USD", DecimalPlaces: 3}))
+	assert.Equal(t, "123456", iso4217.FormatMinor(123456, iso4217.CurrencyCode{Code: "XAU", DecimalPlaces: 4}))
+
+	n, err = iso4217.ParseMinor("1234.56", iso4217.CurrencyCode{Code: "USD", DecimalPlaces: 3})
+	require.NoError(t, err)
+	assert.Equal(t, int64(123456), n)
+	_, err = iso4217.ParseMinor("1234.567", iso4217.CurrencyCode{Code: "USD", DecimalPlaces: 3})
+	assert.ErrorContains(t, err, "more than 2 decimal places")
+	n, err = iso4217.ParseMinor("123456", iso4217.CurrencyCode{Code: "XAU", DecimalPlaces: 4})
+	require.NoError(t, err)
+	assert.Equal(t, int64(123456), n)
+	_, err = iso4217.ParseMinor("1.5", iso4217.CurrencyCode{Code: "XAU", DecimalPlaces: 4})
+	assert.Error(t, err)
+
+	// Only Code is looked up. A value with NumericCode and no Code keeps its own DecimalPlaces.
+	assert.Equal(t, "123456", iso4217.FormatMinor(123456, iso4217.CurrencyCode{NumericCode: "048"}))
+	assert.Equal(t, "1234.56", iso4217.FormatMinor(123456, iso4217.CurrencyCode{Code: "USD", NumericCode: "048"}))
+
+	// An unknown code keeps the DecimalPlaces field of the value.
+	custom := iso4217.CurrencyCode{Code: "ZZZ", DecimalPlaces: 3}
+	assert.Equal(t, "123.456", iso4217.FormatMinor(123456, custom))
+	n, err = iso4217.ParseMinor("123.456", custom)
+	require.NoError(t, err)
+	assert.Equal(t, int64(123456), n)
+	assert.Equal(t, "123456", iso4217.FormatMinor(123456, iso4217.CurrencyCode{Code: "ZZZ"}))
+
+	// Round trip with values that set only Code.
+	codes := []iso4217.CurrencyCode{{Code: "BHD"}, {Code: "jpy"}, {Code: "990"}, custom}
+	for _, cc := range codes {
+		for _, amount := range []int64{0, 1, -1, 150, -150, 123456} {
+			formatted := iso4217.FormatMinor(amount, cc)
+			parsed, err := iso4217.ParseMinor(formatted, cc)
+			require.NoErrorf(t, err, "ParseMinor(%q, %s)", formatted, cc.Code)
+			assert.Equalf(t, amount, parsed, "round trip %d %s -> %s", amount, cc.Code, formatted)
+		}
+	}
+}
